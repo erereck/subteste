@@ -1,0 +1,53 @@
+# Publica no GitHub Pages o site estático gerado pelo "vnbobo build".
+#
+# Como usar (um jogo por repositório — o caso padrão):
+#   1. Crie um repositório (privado, se preferir — Pages em repositório privado exige plano pago;
+#      senão use Vercel/Cloudflare, ver PUBLICAR.md) e envie o CONTEÚDO desta pasta para a branch
+#      main: este arquivo fica em .github/workflows/ na RAIZ do repositório, como o GitHub exige.
+#   2. No GitHub: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+#   3. Cada push na main publica de novo. O endereço fica https://<usuário>.github.io/<repositório>/.
+#
+# Vários jogos num repositório só: o GitHub SÓ roda fluxos de .github/workflows/ na raiz do
+# repositório (o .github/ de dentro da pasta de cada jogo é ignorado). Copie este arquivo para a
+# raiz e escolha SITE_DIR:
+#   - SITE_DIR: .        com uma pasta por jogo (subteste/, salve/…): cada jogo fica em
+#                        https://<usuário>.github.io/<repositório>/<jogo>/;
+#   - SITE_DIR: <jogo>   publica SÓ aquele jogo, em https://<usuário>.github.io/<repositório>/.
+#
+# Subpasta / "base path": o site só usa caminhos RELATIVOS (o player é gerado com base './'), então
+# funciona igual na raiz e em qualquer subpasta. Nada precisa ser reescrito.
+# Prévia de link (WhatsApp/Discord): gere o site com VNBOBO_SITE_URL=<endereço final> (PUBLICAR.md).
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # Pasta publicada, relativa à raiz do repositório ('.' = o repositório inteiro; ver acima).
+  SITE_DIR: .
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE_DIR }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
